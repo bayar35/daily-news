@@ -1,0 +1,37 @@
+name: Auto Update News
+
+on:
+  schedule:
+    - cron: '0 0 * * *' # Улаанбаатарын өглөөний 08:00 цаг
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-news:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install libraries
+        run: pip install google-api-python-client youtube-transcript-api
+
+      - name: Run script
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+        run: python fetch_news.py
+
+      - name: Save updated news.json
+        run: |
+          git config --global user.name "GitHub Action"
+          git config --global user.email "action@github.com"
+          git add news.json
+          git commit -m "Update daily news" || exit 0
+          git push
